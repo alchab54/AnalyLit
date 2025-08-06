@@ -1,0 +1,84 @@
+version: '3.8'
+
+services:
+  # --- Service Backend (Votre application Python) ---
+  backend:
+    # Construit l'image à partir du Dockerfile dans le répertoire courant.
+    build: .
+    # Nomme le conteneur pour une identification facile.
+    container_name: analylit_backend
+    # Lie le port 5000 du conteneur au port 5000 de votre machine.
+    ports:
+      - "5000:5000"
+    # Monte le répertoire courant dans /app à l'intérieur du conteneur.
+    # Cela signifie que les modifications de code sont immédiatement répercutées
+    # sans avoir à reconstruire l'image (idéal pour le développement).
+    volumes:
+      - .:/app
+      - ./projects:/app/projects
+    # Charge les variables d'environnement depuis un fichier .env à la racine du projet.
+    env_file:
+      - .env
+    # Variables d'environnement additionnelles
+    environment:
+      - FLASK_ENV=development
+      - FLASK_DEBUG=1
+    # S'assurer que le service reste en fonctionnement
+    restart: unless-stopped
+    # Commande de santé pour vérifier que l'application fonctionne
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # --- Service Frontend (Un simple serveur web pour les fichiers statiques) ---
+  frontend:
+    # Utilise une image Nginx officielle, un serveur web léger et performant.
+    image: nginx:alpine
+    container_name: analylit_frontend
+    # Lie le port 8080 de votre machine au port 80 du conteneur Nginx.
+    ports:
+      - "8080:80"
+    # Monte les fichiers du frontend (html, css, js) dans le répertoire
+    # servi par Nginx à l'intérieur du conteneur.
+    volumes:
+      - ./index-fixed.html:/usr/share/nginx/html/index.html
+      - ./style.css:/usr/share/nginx/html/style.css
+      - ./app-fixed.js:/usr/share/nginx/html/app.js
+    # S'assure que le service backend est démarré avant le frontend.
+    depends_on:
+      - backend
+    # S'assurer que le service reste en fonctionnement
+    restart: unless-stopped
+
+  # --- Service Ollama (optionnel, pour un environnement complètement conteneurisé) ---
+  ollama:
+    image: ollama/ollama:latest
+    container_name: analylit_ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    # Permet l'accès GPU si disponible
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    # Optionnel, uniquement si vous voulez Ollama dans Docker
+    profiles:
+      - ollama-docker
+    restart: unless-stopped
+
+# Volumes pour persister les données
+volumes:
+  ollama_data:
+    driver: local
+
+# Réseau personnalisé pour une meilleure isolation
+networks:
+  default:
+    name: analylit_network

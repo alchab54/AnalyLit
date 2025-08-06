@@ -1,0 +1,63 @@
+services:
+  # --- Service Backend (Votre application Python) ---
+  backend:
+    build: .
+    container_name: analylit_backend
+    ports:
+      - "5000:5000"
+    volumes:
+      - .:/app
+      - ./projects:/app/projects
+    env_file:
+      - .env
+    environment:
+      - FLASK_ENV=development
+      - FLASK_DEBUG=1
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # --- Service Frontend (Un simple serveur web pour les fichiers statiques) ---
+  frontend:
+    image: nginx:alpine
+    container_name: analylit_frontend
+    ports:
+      - "8080:80"
+    volumes:
+      # CORRECTION : S'assure que le nom du fichier monté correspond à celui dans l'HTML
+      - ./index-fixed.html:/usr/share/nginx/html/index.html
+      - ./style.css:/usr/share/nginx/html/style.css
+      - ./app-fixed.js:/usr/share/nginx/html/app-fixed.js
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+  # --- Service Ollama (optionnel) ---
+  ollama:
+    image: ollama/ollama:latest
+    container_name: analylit_ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    profiles:
+      - ollama-docker
+    restart: unless-stopped
+
+volumes:
+  ollama_data:
+    driver: local
+
+networks:
+  default:
+    name: analylit_network

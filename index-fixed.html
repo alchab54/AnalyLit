@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AnalyLit - Plateforme d'Analyse Collaborative</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- ÉCRAN DE CONNEXION (visible par défaut) -->
+    <div id="authContainer">
+        <div class="auth-card">
+            <h1>📊 AnalyLit</h1>
+            <div id="loginView">
+                <h3>Connexion</h3>
+                <input type="text" id="loginUsername" placeholder="Nom d'utilisateur" class="form-control" value="admin">
+                <input type="password" id="loginPassword" placeholder="Mot de passe" class="form-control" value="admin">
+                <button id="btnLogin" class="btn btn--primary btn--full-width">Se Connecter</button>
+                <p>Pas de compte ? <a href="#" id="showRegister">Inscrivez-vous</a></p>
+            </div>
+            
+            <div id="registerView" class="hidden">
+                <h3>Inscription</h3>
+                <input type="text" id="registerUsername" placeholder="Nom d'utilisateur" class="form-control">
+                <input type="password" id="registerPassword" placeholder="Mot de passe" class="form-control">
+                <button id="btnRegister" class="btn btn--primary btn--full-width">S'inscrire</button>
+                <p>Déjà un compte ? <a href="#" id="showLogin">Connectez-vous</a></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- APPLICATION PRINCIPALE (cachée par défaut) -->
+    <div id="appContainer" class="hidden">
+        <header class="header">
+            <div class="header__container">
+                <div class="header__logo">
+                    <h1>📊 AnalyLit</h1>
+                </div>
+                <div class="header__project-status" id="currentProjectHeader">Aucun projet chargé</div>
+                <div class="header__user-info">
+                    <span id="currentUser"></span>
+                    <button id="btnLogout" class="btn btn--sm btn--outline">Déconnexion</button>
+                </div>
+            </div>
+        </header>
+
+        <nav class="sidebar" id="sidebar">
+            <ul class="sidebar__menu">
+                <li><a href="#" class="sidebar__link" data-section="projects">📂 Projets</a></li>
+                <li><a href="#" class="sidebar__link" data-section="ai-extraction">🤖 Configuration & Lancement</a></li>
+                <li><a href="#" class="sidebar__link" data-section="analysis">🔍 Résultats (Données)</a></li>
+                <li><a href="#" class="sidebar__link" data-section="review">⚖️ Mode Revue</a></li>
+                <li><a href="#" class="sidebar__link" data-section="visualizations">📈 Rapports Visuels</a></li>
+                <li><a href="#" class="sidebar__link" data-section="synthesis">🧠 Analyse Approfondie (IA)</a></li>
+            </ul>
+        </nav>
+
+        <main class="main-content">
+            <!-- Section Projets -->
+            <section id="projects" class="section">
+                <h2>Gestion des Projets</h2>
+                <button id="btnNewProject" class="btn btn--primary">Créer un Nouveau Projet</button>
+                
+                <div class="table-container" style="margin-top: 20px;">
+                    <table class="references-table">
+                        <thead>
+                            <tr>
+                                <th>Nom du Projet</th>
+                                <th>Créé par</th>
+                                <th>Date</th>
+                                <th>Statut</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="projectList"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Section Configuration & Lancement -->
+            <section id="ai-extraction" class="section">
+                <h2>Configuration & Lancement de l'Analyse</h2>
+                
+                <div id="extractionConfigContainer" class="hidden">
+                    <div class="extraction-container">
+                        <div class="extraction-card">
+                            <h3>1. Données d'Entrée</h3>
+                            <div class="form-group">
+                                <label for="pmidSource">Source des Références</label>
+                                <select id="pmidSource" class="form-control">
+                                    <option value="textarea">Coller la liste de PMIDs</option>
+                                    <option value="zotero">Importer depuis Zotero</option>
+                                    <option value="import_file">Importer un fichier (.ris, .bib)</option>
+                                </select>
+                            </div>
+                            
+                            <div id="pmidTextareaContainer">
+                                <textarea id="pmidTextarea" class="form-control" rows="8" placeholder="Un PMID par ligne..."></textarea>
+                            </div>
+                            
+                            <div id="zoteroImportContainer" class="hidden" style="margin-top: 10px;">
+                                <button id="btnConnectZotero" class="btn btn--secondary">Se Connecter à Zotero</button>
+                                <button id="btnImportZotero" class="btn btn--primary hidden">Choisir une Collection</button>
+                            </div>
+                            
+                            <div id="fileImportContainer" class="hidden" style="margin-top: 10px;">
+                                <input type="file" id="referenceFileInput" accept=".ris,.bib">
+                                <button id="btnImportFile" class="btn btn--primary">Importer le Fichier</button>
+                            </div>
+                        </div>
+                        
+                        <div class="extraction-card">
+                            <h3>2. Configuration IA</h3>
+                            <div class="form-group">
+                                <label for="aiModel">Modèle Ollama</label>
+                                <select id="aiModel" class="form-control">
+                                    <option value="llama3:latest">Chargement...</option>
+                                </select>
+                            </div>
+                            <button id="btnStartExtraction" class="btn btn--primary btn--full-width">🚀 Lancer le Pipeline</button>
+                        </div>
+                        
+                        <div class="extraction-card">
+                            <h3>3. Statut du Pipeline</h3>
+                            <div id="pipelineStatusContainer">
+                                <div class="status-message" id="statusMessage">En attente...</div>
+                                <div class="progress-bar-container">
+                                    <div class="progress-bar" id="progressBar" style="width: 0%;"></div>
+                                </div>
+                                <div class="status-details" id="statusDetails">Prêt à démarrer.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div id="noProjectSelectedMessage">Veuillez sélectionner ou créer un projet pour commencer.</div>
+            </section>
+
+            <!-- Section Résultats (Données) -->
+            <section id="analysis" class="section">
+                <h2>Résultats de l'Analyse (Données)</h2>
+                
+                <div id="analysisResultsContainer" class="hidden">
+                    <div class="filters-panel">
+                        <div class="filter-group">
+                            <label for="filterText">Recherche Texte</label>
+                            <input type="text" id="filterText" class="form-control" placeholder="Filtrer par titre, auteurs...">
+                        </div>
+                        <div class="filter-group">
+                            <label for="filterYear">Année</label>
+                            <input type="number" id="filterYear" class="form-control" placeholder="Ex: 2023">
+                        </div>
+                        <div class="filter-group">
+                            <label for="filterJournal">Journal</label>
+                            <input type="text" id="filterJournal" class="form-control" placeholder="Filtrer par journal...">
+                        </div>
+                    </div>
+                    
+                    <div class="table-container">
+                        <table class="references-table">
+                            <thead>
+                                <tr>
+                                    <th>PMID</th>
+                                    <th>Titre</th>
+                                    <th>Auteurs</th>
+                                    <th>PDF</th>
+                                    <th>Annotations</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="referencesTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+                
+                <div id="noResultsDataMessage">Aucune donnée de résultat à afficher. Lancez une analyse.</div>
+            </section>
+
+            <!-- Section Mode Revue -->
+            <section id="review" class="section">
+                <h2>Workflow de Revue Systématique</h2>
+                
+                <div id="reviewContainer" class="hidden">
+                    <div class="table-container">
+                        <table class="references-table">
+                            <thead>
+                                <tr>
+                                    <th>Titre</th>
+                                    <th>Statut Consensus</th>
+                                    <th>Votes de l'Équipe</th>
+                                    <th>Vos Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="reviewTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+                
+                <div id="noProjectForReviewMessage">Veuillez charger un projet terminé pour commencer la revue.</div>
+            </section>
+
+            <!-- Section Rapports Visuels -->
+            <section id="visualizations" class="section">
+                <h2>Rapports Visuels</h2>
+                
+                <div id="visualizationsContainer" class="hidden">
+                    <div class="synthesis-card full-width">
+                        <h3>Visualisation de la Qualité des Études</h3>
+                        <p>Ce graphique classe les études en fonction de leur score de risque de biais (RoB). Un score plus bas indique une plus grande fiabilité.</p>
+                        <div class="chart-container" style="height: 400px;">
+                            <canvas id="qualityChartCanvas"></canvas>
+                        </div>
+                    </div>
+                    
+                    <div class="synthesis-card full-width">
+                        <h3>Diagramme de Flux PRISMA</h3>
+                        <div class="report-image-container">
+                            <img id="prismaReportImage" src="https://placehold.co/800x600/eee/ccc?text=Rapport+non+généré" alt="Rapport PRISMA">
+                        </div>
+                    </div>
+                </div>
+                
+                <div id="noVisualsMessage">Aucun rapport visuel à afficher. Lancez une analyse.</div>
+            </section>
+
+            <!-- Section Analyse Approfondie -->
+            <section id="synthesis" class="section">
+                <h2>Analyse Approfondie par IA</h2>
+                
+                <div id="synthesisContainer" class="hidden">
+                    <div class="synthesis-grid">
+                        <div class="synthesis-card">
+                            <h3>Assistance à la Rédaction: Brouillon de la Discussion</h3>
+                            <button id="btnGenerateDiscussion" class="btn btn--primary">Générer le Brouillon</button>
+                            <div id="discussionResult" class="result-box"></div>
+                        </div>
+                        
+                        <div class="synthesis-card">
+                            <h3>Analyse Thématique</h3>
+                            <button id="btnAnalyzeThemes" class="btn btn--primary">Analyser les Thèmes</button>
+                            <div id="themesResultContainer" class="result-box keywords-cloud"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="analysis-card full-width">
+                        <h3>Graphe de Connaissances</h3>
+                        <p>Visualisez les relations (méthodologies, thèmes, populations similaires) entre les articles de votre projet.</p>
+                        <button id="btnGenerateGraph" class="btn btn--primary">Générer le Graphe</button>
+                        <div id="knowledgeGraphContainer" class="knowledge-graph"></div>
+                    </div>
+                </div>
+                
+                <div id="noProjectForSynthesisMessage">Veuillez charger un projet terminé pour accéder à ces outils.</div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Modales -->
+    <div class="modal hidden" id="projectModal">
+        <div class="modal__content">
+            <div class="modal__header">
+                <h3>Créer un Projet</h3>
+                <button id="projectModalCloseBtn" class="modal__close">×</button>
+            </div>
+            <div class="modal__body">
+                <div class="form-group">
+                    <label for="projectName">Nom du Projet</label>
+                    <input type="text" id="projectName" class="form-control">
+                </div>
+                <button id="btnCreateProject" class="btn btn--primary">Créer</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal hidden" id="zoteroModal">
+        <div class="modal__content">
+            <div class="modal__header">
+                <h3>Choisir une Collection Zotero</h3>
+                <button id="zoteroModalCloseBtn" class="modal__close">×</button>
+            </div>
+            <div class="modal__body" id="zoteroCollectionsList"></div>
+        </div>
+    </div>
+
+    <div class="modal hidden" id="annotationModal">
+        <div class="modal__content">
+            <div class="modal__header">
+                <h3>Annoter la Référence</h3>
+                <button id="annotationModalCloseBtn" class="modal__close">×</button>
+            </div>
+            <div class="modal__body">
+                <input type="hidden" id="annotationPmid">
+                <div class="form-group">
+                    <label for="annotationTags">Tags (séparés par des virgules)</label>
+                    <input type="text" id="annotationTags" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label for="annotationNotes">Notes</label>
+                    <textarea id="annotationNotes" class="form-control" rows="5"></textarea>
+                </div>
+                <button id="btnSaveAnnotation" class="btn btn--primary">Sauvegarder</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal hidden" id="critiqueModal">
+        <div class="modal__content">
+            <div class="modal__header">
+                <h3>Critique Méthodologique (IA)</h3>
+                <button id="critiqueModalCloseBtn" class="modal__close">×</button>
+            </div>
+            <div class="modal__body" id="critiqueResult"></div>
+        </div>
+    </div>
+
+   <div class="toast-container" id="toastContainer"></div>
+
+    <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <!-- CORRECTION : Le nom du fichier JS doit correspondre à celui dans docker-compose.yml -->
+    <script src="app-fixed.js"></script>
+
+    <style>
+        .toast {
+            background: white;
+            border-left: 4px solid var(--color-primary);
+            border-radius: var(--radius-base);
+            box-shadow: var(--shadow-md);
+            padding: var(--space-12) var(--space-16);
+            margin-bottom: var(--space-8);
+            min-width: 300px;
+            animation: slideIn 0.3s ease;
+        }
+        
+        .toast.success { border-color: var(--color-success); }
+        .toast.error { border-color: var(--color-error); }
+        .toast.warning { border-color: var(--color-warning); }
+        .toast.info { border-color: var(--color-info); }
+        
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        
+        .extraction-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: var(--space-24);
+        }
+        
+        .progress-bar-container {
+            background: #e9ecef;
+            border-radius: var(--radius-full);
+            overflow: hidden;
+            height: 10px;
+            margin: var(--space-12) 0;
+        }
+        
+        .progress-bar {
+            height: 100%;
+            background: var(--color-primary);
+            transition: width 0.5s ease;
+        }
+    </style>
+</body>
+</html>

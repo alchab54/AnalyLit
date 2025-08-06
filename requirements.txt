@@ -1,0 +1,31 @@
+#Framework web et WebSockets#
+flask
+flask-cors
+flask-socketio
+python-socketio
+gunicorn
+eventlet
+
+#Authentification et sécurité#
+pyjwt
+werkzeug
+
+#Pour les requêtes HTTP (communication avec les API)#
+requests
+requests-oauthlib
+
+#Analyse et manipulation de données#
+pandas
+numpy
+
+#Validation de schémas JSON#
+jsonschema
+
+#Visualisation de données#
+matplotlib
+seaborn
+
+#Parsing de fichiers de références et PDF#
+PyMuPDF
+rispy
+bibtexparser
